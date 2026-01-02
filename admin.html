@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GroomGo Admin | Management & Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0a0a; color: #fff; }
+        .glass-nav { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .stat-card { background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .tab-content { display: none; transition: all 0.3s ease; }
+        .tab-content.active { display: block; }
+        .active-link { background: #f97316 !important; color: white !important; box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.3); }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex overflow-hidden">
+
+    <aside class="w-72 glass-nav h-screen p-8 flex flex-col fixed left-0 top-0 z-50">
+        <div class="text-3xl font-black italic tracking-tighter mb-12">
+            Groom<span class="text-orange-500">Go</span><span class="text-[10px] ml-2 font-bold text-gray-600 border border-gray-800 px-2 py-1 rounded">OS</span>
+        </div>
+        
+        <nav class="space-y-2 flex-grow">
+            <button onclick="switchTab(this, 'dashboard')" class="nav-btn active-link w-full flex items-center space-x-4 p-4 rounded-2xl transition text-gray-400 hover:bg-white/5">
+                <i class="fas fa-grid-2"></i> <span class="font-bold text-sm uppercase tracking-wider">Analytics</span>
+            </button>
+            <button onclick="switchTab(this, 'salons')" class="nav-btn w-full flex items-center space-x-4 p-4 rounded-2xl transition text-gray-400 hover:bg-white/5">
+                <i class="fas fa-store"></i> <span class="font-bold text-sm uppercase tracking-wider">Partners</span>
+            </button>
+            <button onclick="switchTab(this, 'users')" class="nav-btn w-full flex items-center space-x-4 p-4 rounded-2xl transition text-gray-400 hover:bg-white/5">
+                <i class="fas fa-users"></i> <span class="font-bold text-sm uppercase tracking-wider">Users</span>
+            </button>
+        </nav>
+
+        <div class="pt-8 border-t border-white/10 text-center">
+            <p class="text-[10px] text-gray-500 font-bold mb-1 uppercase tracking-widest">Logged in as Founder</p>
+            <p class="text-sm font-bold text-orange-500">Tanuj Kumar</p>
+        </div>
+    </aside>
+
+    <main class="ml-72 flex-grow p-12 overflow-y-auto h-screen">
+        
+        <div id="dashboard" class="tab-content active">
+            <div class="flex justify-between items-end mb-12">
+                <div>
+                    <h1 class="text-4xl font-black italic mb-2">Platform <span class="text-orange-500 text-6xl">.</span></h1>
+                    <p class="text-gray-500 font-medium">Real-time growth metrics across Agra market.</p>
+                </div>
+                <div class="bg-white/5 px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-gray-400">
+                    <i class="fas fa-calendar mr-2"></i> LIVE STATS: 2026
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="stat-card p-8 rounded-[32px]">
+                    <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Total Users</p>
+                    <div class="flex items-end justify-between">
+                        <h2 id="userCount" class="text-5xl font-black">0</h2>
+                        <span class="text-green-500 text-xs font-bold bg-green-500/10 px-2 py-1 rounded">+12%</span>
+                    </div>
+                </div>
+                <div class="stat-card p-8 rounded-[32px]">
+                    <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Partner Salons</p>
+                    <div class="flex items-end justify-between">
+                        <h2 id="salonCount" class="text-5xl font-black">0</h2>
+                        <span class="text-orange-500 text-xs font-bold bg-orange-500/10 px-2 py-1 rounded">LIVE</span>
+                    </div>
+                </div>
+                <div class="stat-card p-8 rounded-[32px] bg-orange-500 overflow-hidden relative">
+                    <i class="fas fa-bolt absolute -right-4 -bottom-4 text-9xl text-white/10 rotate-12"></i>
+                    <p class="text-[10px] font-black text-white/50 uppercase tracking-widest mb-2">Market Valuation</p>
+                    <h2 class="text-4xl font-black text-white">Seed Ready</h2>
+                </div>
+            </div>
+        </div>
+
+        <div id="salons" class="tab-content">
+            <h2 class="text-3xl font-black mb-8 italic">Partner <span class="text-orange-500">Review</span></h2>
+            <div id="salonList" class="grid gap-6">
+                </div>
+        </div>
+
+        <div id="users" class="tab-content">
+            <h2 class="text-3xl font-black mb-8 italic">Consumer <span class="text-orange-500">Database</span></h2>
+            <div id="userList" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                </div>
+        </div>
+
+    </main>
+
+    <script type="module">
+        import { db } from './js/firebase-config.js';
+        import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // TAB SWITCHER
+        window.switchTab = (btn, id) => {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-link'));
+            
+            document.getElementById(id).classList.add('active');
+            btn.classList.add('active-link');
+        };
+
+        // USER STREAM
+        onSnapshot(collection(db, "users"), snap => {
+            document.getElementById('userCount').innerText = snap.size;
+            const list = document.getElementById('userList');
+            list.innerHTML = snap.docs.map(d => `
+                <div class="stat-card p-6 rounded-3xl flex items-center space-x-6">
+                    <img src="${d.data().profilePic}" class="w-16 h-16 rounded-full object-cover ring-2 ring-orange-500/20">
+                    <div>
+                        <p class="text-lg font-bold">${d.data().fullName}</p>
+                        <p class="text-xs text-gray-500">${d.data().gender} • ${d.data().age} Yrs</p>
+                        <p class="text-[10px] mt-2 font-black text-orange-500 bg-orange-500/5 inline-block px-2 py-1 rounded">${d.data().email}</p>
+                    </div>
+                </div>
+            `).join('');
+        });
+
+        // SALON STREAM
+        onSnapshot(collection(db, "salon_leads"), snap => {
+            let active = 0;
+            const list = document.getElementById('salonList');
+            list.innerHTML = "";
+            
+            snap.forEach(d => {
+                const s = d.data();
+                if(s.status === 'approved') active++;
+                list.innerHTML += `
+                    <div class="stat-card p-6 rounded-[32px] flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div class="flex items-center space-x-6">
+                            <div class="relative">
+                                <img src="${s.image}" class="w-24 h-24 rounded-2xl object-cover">
+                                <span class="absolute -top-2 -right-2 px-2 py-1 text-[8px] font-black rounded ${s.status === 'pending' ? 'bg-yellow-500 text-black' : 'bg-green-500 text-white'} uppercase">${s.status}</span>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold">${s.name}</h4>
+                                <p class="text-sm text-gray-500"><i class="fas fa-location-dot mr-1"></i> ${s.location}</p>
+                                <p class="text-xs text-orange-500 font-bold mt-1">${s.phone}</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            ${s.status === 'pending' ? `<button onclick="verify('${d.id}')" class="bg-white text-black px-6 py-3 rounded-2xl text-xs font-bold hover:bg-orange-500 hover:text-white transition">Verify Salon</button>` : ''}
+                            <button onclick="remove('${d.id}')" class="bg-white/5 text-red-500 px-6 py-3 rounded-2xl text-xs font-bold hover:bg-red-500 hover:text-white transition">Remove</button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('salonCount').innerText = active;
+        });
+
+        window.verify = async (id) => await updateDoc(doc(db, "salon_leads", id), { status: "approved" });
+        window.remove = async (id) => confirm("Are you sure? This salon will be deleted.") && await deleteDoc(doc(db, "salon_leads", id));
+    </script>
+</body>
+</html>

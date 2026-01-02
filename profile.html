@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | GroomGo Personal Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fdfdfd; }
+        .profile-header { background: linear-gradient(135deg, #000 0%, #1a1a1a 100%); }
+        .booking-card { transition: all 0.3s ease; border-left: 4px solid #f97316; }
+        .booking-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05); }
+    </style>
+</head>
+<body>
+
+    <nav class="p-5 flex justify-between items-center bg-white border-b sticky top-0 z-50">
+        <div onclick="location.href='index.html'" class="text-xl font-black italic cursor-pointer">
+            Groom<span class="text-orange-500">Go</span>
+        </div>
+        <button onclick="logout()" class="text-xs font-bold text-gray-400 uppercase tracking-widest hover:text-red-500 transition">Logout</button>
+    </nav>
+
+    <section class="profile-header text-white py-12 px-6">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center space-y-6 md:space-y-0 md:space-x-8">
+            <div class="relative">
+                <div id="uPhotoContainer" class="w-32 h-32 rounded-full border-4 border-orange-500 overflow-hidden bg-gray-800">
+                    <img id="displayPic" src="" class="w-full h-full object-cover hidden">
+                    <div id="pLoader" class="w-full h-full flex items-center justify-center"><i class="fas fa-spinner fa-spin"></i></div>
+                </div>
+                <span class="absolute bottom-1 right-1 bg-green-500 w-6 h-6 rounded-full border-4 border-black"></span>
+            </div>
+            <div class="text-center md:text-left">
+                <h1 id="displayName" class="text-3xl font-black mb-1 italic tracking-tight">Loading...</h1>
+                <p id="displayEmail" class="text-gray-400 text-sm mb-4">fetching details...</p>
+                <div class="flex flex-wrap justify-center md:justify-start gap-3">
+                    <span id="displayGender" class="bg-white/10 px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/10">---</span>
+                    <span id="displayAge" class="bg-white/10 px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/10">-- Years</span>
+                    <span class="bg-orange-500 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg shadow-orange-500/20">Elite Member</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="max-w-4xl mx-auto px-6 py-12">
+        <div class="flex space-x-8 border-b mb-10 overflow-x-auto no-scrollbar">
+            <button class="pb-4 border-b-2 border-orange-500 font-black text-sm uppercase tracking-tighter">My Bookings</button>
+            <button class="pb-4 border-b-2 border-transparent text-gray-400 font-bold text-sm uppercase tracking-tighter hover:text-black transition">Style Suggestions</button>
+            <button class="pb-4 border-b-2 border-transparent text-gray-400 font-bold text-sm uppercase tracking-tighter hover:text-black transition">Settings</button>
+        </div>
+
+        <div id="bookingTimeline" class="space-y-6">
+            <div class="animate-pulse flex flex-col space-y-4">
+                <div class="h-24 bg-gray-100 rounded-3xl"></div>
+                <div class="h-24 bg-gray-100 rounded-3xl"></div>
+            </div>
+            </div>
+    </main>
+
+    <script type="module">
+        import { db, auth } from './js/firebase-config.js';
+        import { collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Logic: Check user status and load data
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                loadProfileData(user.email);
+            } else {
+                // Testing ke liye hum latest user utha lenge agar login logic skip karna ho
+                loadLastUser();
+            }
+        });
+
+        async function loadProfileData(email) {
+            const q = query(collection(db, "users"), where("email", "==", email));
+            onSnapshot(q, snap => {
+                if(!snap.empty) {
+                    const u = snap.docs[0].data();
+                    document.getElementById('displayName').innerText = u.fullName;
+                    document.getElementById('displayEmail').innerText = u.email;
+                    document.getElementById('displayGender').innerText = u.gender;
+                    document.getElementById('displayAge').innerText = u.age + " Years";
+                    document.getElementById('displayPic').src = u.profilePic;
+                    document.getElementById('displayPic').classList.remove('hidden');
+                    document.getElementById('pLoader').classList.add('hidden');
+                    
+                    loadUserBookings(u.fullName); // Simple name match for demo
+                }
+            });
+        }
+
+        function loadUserBookings(userName) {
+            const bQuery = query(collection(db, "bookings")); // Add name filter if needed
+            onSnapshot(bQuery, snap => {
+                const timeline = document.getElementById('bookingTimeline');
+                timeline.innerHTML = "";
+                
+                if(snap.empty) {
+                    timeline.innerHTML = `<div class="text-center py-10 text-gray-400 font-bold italic">No bookings yet. Start your grooming journey!</div>`;
+                }
+
+                snap.forEach(d => {
+                    const b = d.data();
+                    timeline.innerHTML += `
+                        <div class="booking-card bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex justify-between items-center">
+                            <div>
+                                <p class="text-[10px] font-black text-orange-500 uppercase mb-1 tracking-widest">${b.date}</p>
+                                <h3 class="text-xl font-bold italic text-gray-900">${b.salonName}</h3>
+                                <p class="text-xs text-gray-400 font-medium mt-1"><i class="far fa-clock mr-1"></i> Slot: ${b.time}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="bg-green-100 text-green-600 px-4 py-1 rounded-full text-[10px] font-black uppercase">Confirmed</span>
+                                <p class="mt-4 text-xs font-bold text-gray-800 underline cursor-pointer">View Directions</p>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        window.logout = () => {
+            auth.signOut().then(() => location.href = "index.html");
+        }
+    </script>
+</body>
+</html>
